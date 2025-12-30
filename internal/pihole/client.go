@@ -1,4 +1,4 @@
-package main
+package pihole
 
 import (
 	"bytes"
@@ -11,11 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/morten-olsen/homelab-dns-pihole/pkg/models"
 	"go.uber.org/zap"
 )
 
-// PiholeClient handles communication with Pi-hole API
-type PiholeClient struct {
+// Client handles communication with Pi-hole API
+type Client struct {
 	baseURL    string
 	password   string
 	httpClient *http.Client
@@ -32,18 +33,12 @@ type AuthResponse struct {
 	} `json:"session"`
 }
 
-// PiholeCustomDNSRecord represents a custom DNS record in Pi-hole
-type PiholeCustomDNSRecord struct {
-	Domain string `json:"domain"`
-	IP     string `json:"ip"`
-}
-
-// NewPiholeClient creates a new Pi-hole client
-func NewPiholeClient(baseURL, password string, logger *zap.Logger) (*PiholeClient, error) {
+// NewClient creates a new Pi-hole client
+func NewClient(baseURL, password string, logger *zap.Logger) (*Client, error) {
 	// Ensure baseURL doesn't end with a slash
 	baseURL = strings.TrimSuffix(baseURL, "/")
 
-	client := &PiholeClient{
+	client := &Client{
 		baseURL:  baseURL,
 		password: password,
 		httpClient: &http.Client{
@@ -61,7 +56,7 @@ func NewPiholeClient(baseURL, password string, logger *zap.Logger) (*PiholeClien
 }
 
 // authenticate performs authentication and stores session info
-func (c *PiholeClient) authenticate(ctx context.Context) error {
+func (c *Client) authenticate(ctx context.Context) error {
 	authURL := fmt.Sprintf("%s/api/auth", c.baseURL)
 	payload := map[string]string{
 		"password": c.password,
@@ -108,7 +103,7 @@ func (c *PiholeClient) authenticate(ctx context.Context) error {
 }
 
 // getAuthHeaders returns headers with CSRF token
-func (c *PiholeClient) getAuthHeaders() map[string]string {
+func (c *Client) getAuthHeaders() map[string]string {
 	return map[string]string{
 		"Content-Type": "application/json",
 		"X-CSRF-Token": c.csrf,
@@ -116,7 +111,7 @@ func (c *PiholeClient) getAuthHeaders() map[string]string {
 }
 
 // getAuthCookie returns the session cookie
-func (c *PiholeClient) getAuthCookie() *http.Cookie {
+func (c *Client) getAuthCookie() *http.Cookie {
 	return &http.Cookie{
 		Name:  "SID",
 		Value: c.sid,
@@ -125,7 +120,7 @@ func (c *PiholeClient) getAuthCookie() *http.Cookie {
 }
 
 // CheckHealth verifies connectivity to Pi-hole API
-func (c *PiholeClient) CheckHealth(ctx context.Context) (bool, error) {
+func (c *Client) CheckHealth(ctx context.Context) (bool, error) {
 	// Try to re-authenticate if needed, or check auth endpoint
 	if c.sid == "" || c.csrf == "" {
 		if err := c.authenticate(ctx); err != nil {
@@ -136,7 +131,7 @@ func (c *PiholeClient) CheckHealth(ctx context.Context) (bool, error) {
 }
 
 // UpsertRecord creates or updates a DNS record in Pi-hole
-func (c *PiholeClient) UpsertRecord(ctx context.Context, record RecordRequest) (*RecordResponse, error) {
+func (c *Client) UpsertRecord(ctx context.Context, record models.RecordRequest) (*models.RecordResponse, error) {
 	// Build FQDN
 	fqdn := record.Domain
 	if record.Subdomain != "" {
@@ -218,7 +213,7 @@ func (c *PiholeClient) UpsertRecord(ctx context.Context, record RecordRequest) (
 	}
 
 	// Return the record response
-	response := &RecordResponse{
+	response := &models.RecordResponse{
 		Type:      record.Type,
 		Domain:    record.Domain,
 		Subdomain: record.Subdomain,
@@ -231,7 +226,7 @@ func (c *PiholeClient) UpsertRecord(ctx context.Context, record RecordRequest) (
 }
 
 // GetRecord retrieves a DNS record from Pi-hole
-func (c *PiholeClient) GetRecord(ctx context.Context, recordType, domain, subdomain string) (*RecordResponse, error) {
+func (c *Client) GetRecord(ctx context.Context, recordType, domain, subdomain string) (*models.RecordResponse, error) {
 	// Build FQDN
 	fqdn := domain
 	if subdomain != "" {
@@ -323,7 +318,7 @@ func (c *PiholeClient) GetRecord(ctx context.Context, recordType, domain, subdom
 
 				// Only return if types match
 				if detectedType == recordType {
-					return &RecordResponse{
+					return &models.RecordResponse{
 						Type:      recordType,
 						Domain:    domain,
 						Subdomain: subdomain,
@@ -339,7 +334,7 @@ func (c *PiholeClient) GetRecord(ctx context.Context, recordType, domain, subdom
 }
 
 // DeleteRecord deletes a DNS record from Pi-hole
-func (c *PiholeClient) DeleteRecord(ctx context.Context, recordType, domain, subdomain string) error {
+func (c *Client) DeleteRecord(ctx context.Context, recordType, domain, subdomain string) error {
 	// Build FQDN
 	fqdn := domain
 	if subdomain != "" {
@@ -396,7 +391,7 @@ func (c *PiholeClient) DeleteRecord(ctx context.Context, recordType, domain, sub
 
 // deleteAllRecordsForHostname deletes all DNS records for a given hostname
 // This is needed because Pi-hole enforces uniqueness by hostname
-func (c *PiholeClient) deleteAllRecordsForHostname(ctx context.Context, fqdn string) error {
+func (c *Client) deleteAllRecordsForHostname(ctx context.Context, fqdn string) error {
 	// Get all records
 	apiURL := fmt.Sprintf("%s/api/config/dns/hosts", c.baseURL)
 	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, http.NoBody)

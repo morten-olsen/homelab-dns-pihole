@@ -19,7 +19,7 @@ This directory contains Kubernetes manifests for deploying the Pi-hole DNS backe
    ```bash
    # Copy the example and edit with your values
    cp secret.yaml.example secret.yaml
-   # Edit secret.yaml with your Pi-hole token and HMAC secret
+   # Edit secret.yaml with your Pi-hole password and HMAC secret
    kubectl apply -f secret.yaml
    ```
 
@@ -57,13 +57,18 @@ Update `configmap.yaml` with your Pi-hole URL:
 ### Secrets
 
 The secret contains:
-- `pihole-token`: Your Pi-hole API token (required)
+- `pihole-password`: Your Pi-hole API password (required)
 - `hmac-secret`: HMAC secret for request authentication (optional)
 
-To get your Pi-hole API token:
+To set your Pi-hole API password:
+
+**Docker Deployment:**
+Set the `FTLCONF_webserver_api_password` environment variable when starting Pi-hole.
+
+**Web Interface:**
 1. Log into Pi-hole web interface
 2. Go to Settings → API / Web interface
-3. Generate or copy your API token
+3. Set or change the API password
 
 ## Customization
 

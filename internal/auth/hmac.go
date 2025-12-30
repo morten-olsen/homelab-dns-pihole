@@ -1,4 +1,4 @@
-package main
+package auth
 
 import (
 	"crypto/hmac"
@@ -16,17 +16,17 @@ import (
 	"go.uber.org/zap"
 )
 
-// HMACVerifier verifies HMAC signatures on incoming requests
-type HMACVerifier struct {
+// Verifier verifies HMAC signatures on incoming requests
+type Verifier struct {
 	secret     []byte
 	logger     *zap.Logger
 	usedNonces map[string]time.Time
 	mu         sync.RWMutex
 }
 
-// NewHMACVerifier creates a new HMAC verifier
-func NewHMACVerifier(secret []byte, logger *zap.Logger) *HMACVerifier {
-	verifier := &HMACVerifier{
+// NewVerifier creates a new HMAC verifier
+func NewVerifier(secret []byte, logger *zap.Logger) *Verifier {
+	verifier := &Verifier{
 		secret:     secret,
 		logger:     logger,
 		usedNonces: make(map[string]time.Time),
@@ -39,7 +39,7 @@ func NewHMACVerifier(secret []byte, logger *zap.Logger) *HMACVerifier {
 }
 
 // VerifyRequest verifies the HMAC signature of an HTTP request
-func (v *HMACVerifier) VerifyRequest(r *http.Request) error {
+func (v *Verifier) VerifyRequest(r *http.Request) error {
 	// Extract headers
 	timestampStr := r.Header.Get("X-DNS-Timestamp")
 	nonce := r.Header.Get("X-DNS-Nonce")
@@ -126,14 +126,14 @@ func (v *HMACVerifier) VerifyRequest(r *http.Request) error {
 	return nil
 }
 
-func (v *HMACVerifier) calculateHMAC(message string, hashFunc func() hash.Hash) string {
+func (v *Verifier) calculateHMAC(message string, hashFunc func() hash.Hash) string {
 	mac := hmac.New(hashFunc, v.secret)
 	mac.Write([]byte(message))
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // cleanupNonces periodically removes expired nonces
-func (v *HMACVerifier) cleanupNonces() {
+func (v *Verifier) cleanupNonces() {
 	ticker := time.NewTicker(10 * time.Minute)
 	defer ticker.Stop()
 

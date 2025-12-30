@@ -7,3 +7,24 @@ README.md
 *.swp
 *.swo
 *~
+# Build artifacts
+dns-pihole
+*.test
+coverage.out
+coverage.html
+homelab-dns-pihole.test
+# Test data
+test-data/
+# CI/CD
+.github/
+# Deployment files
+deploy/
+# Docker files
+docker-compose*.yml
+Dockerfile
+.dockerignore
+# Development
+Makefile
+mise.toml
+# E2E tests (not needed for build)
+e2e_test.go

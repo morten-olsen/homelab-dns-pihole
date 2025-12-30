@@ -22,6 +22,9 @@ test-data/
 bin/
 .golangci-lint-cache
 
+# GitHub Actions artifacts
+homelab-dns-pihole.test
+
 # Dependency directories
 vendor/
 

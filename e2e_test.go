@@ -16,6 +16,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/morten-olsen/homelab-dns-pihole/internal/pihole"
+	"github.com/morten-olsen/homelab-dns-pihole/internal/server"
+	"github.com/morten-olsen/homelab-dns-pihole/pkg/models"
 	"go.uber.org/zap"
 )
 
@@ -141,14 +144,14 @@ func getPiholePassword() string {
 	return piholePassword
 }
 
-var sharedClient PiholeClientInterface
+var sharedClient pihole.ClientInterface
 var sharedClientOnce sync.Once
 
-func getSharedClient(t *testing.T) PiholeClientInterface {
+func getSharedClient(t *testing.T) pihole.ClientInterface {
 	sharedClientOnce.Do(func() {
 		logger := zap.NewNop()
 		password := getPiholePassword()
-		client, err := NewPiholeClient(piholeURL, password, logger)
+		client, err := pihole.NewClient(piholeURL, password, logger)
 		if err != nil {
 			t.Fatalf("Failed to create shared client: %v", err)
 		}
@@ -173,7 +176,7 @@ func TestE2E_CreateAndGetARecord(t *testing.T) {
 	client := getSharedClient(t)
 
 	// Create A record
-	record := RecordRequest{
+	record := models.RecordRequest{
 		Type:      "A",
 		Domain:    "test.local",
 		Subdomain: "www",
@@ -215,7 +218,7 @@ func TestE2E_CreateAndGetAAAARecord(t *testing.T) {
 	client := getSharedClient(t)
 
 	// Create AAAA record
-	record := RecordRequest{
+	record := models.RecordRequest{
 		Type:      "AAAA",
 		Domain:    "test.local",
 		Subdomain: "ipv6",
@@ -251,7 +254,7 @@ func TestE2E_UpdateRecord(t *testing.T) {
 	client := getSharedClient(t)
 
 	// Create initial record
-	record := RecordRequest{
+	record := models.RecordRequest{
 		Type:      "A",
 		Domain:    "test.local",
 		Subdomain: "update",
@@ -294,7 +297,7 @@ func TestE2E_DeleteRecord(t *testing.T) {
 	client := getSharedClient(t)
 
 	// Create record
-	record := RecordRequest{
+	record := models.RecordRequest{
 		Type:      "A",
 		Domain:    "test.local",
 		Subdomain: "delete",
@@ -333,8 +336,8 @@ func TestE2E_HTTPEndpoints(t *testing.T) {
 	client := getSharedClient(t)
 	logger := zap.NewNop()
 
-	server := NewServer(client, nil, logger)
-	router := server.Router()
+	srv := server.NewServer(client, nil, logger)
+	router := srv.Router()
 
 	// Test health endpoint
 	req := httptest.NewRequest("GET", "/health", nil)
@@ -345,7 +348,7 @@ func TestE2E_HTTPEndpoints(t *testing.T) {
 		t.Errorf("Expected status 200, got %d", w.Code)
 	}
 
-	var healthResp HealthResponse
+	var healthResp models.HealthResponse
 	if err := json.NewDecoder(w.Body).Decode(&healthResp); err != nil {
 		t.Fatalf("Failed to decode response: %v", err)
 	}
@@ -355,8 +358,8 @@ func TestE2E_HTTPEndpoints(t *testing.T) {
 	}
 
 	// Test upsert endpoint
-	upsertReq := UpsertRecordRequest{
-		Record: RecordRequest{
+	upsertReq := models.UpsertRecordRequest{
+		Record: models.RecordRequest{
 			Type:      "A",
 			Domain:    "test.local",
 			Subdomain: "http",
@@ -375,7 +378,7 @@ func TestE2E_HTTPEndpoints(t *testing.T) {
 		t.Errorf("Expected status 200, got %d: %s", w.Code, w.Body.String())
 	}
 
-	var upsertResp UpsertRecordResponse
+	var upsertResp models.UpsertRecordResponse
 	if err := json.NewDecoder(w.Body).Decode(&upsertResp); err != nil {
 		t.Fatalf("Failed to decode response: %v", err)
 	}
