@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dns-pihole-backend
+  labels:
+    app: dns-pihole-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dns-pihole-backend
+  template:
+    metadata:
+      labels:
+        app: dns-pihole-backend
+    spec:
+      containers:
+      - name: dns-pihole-backend
+        image: dns-pihole:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 7100
+          name: http
+        env:
+        - name: PORT
+          value: "7100"
+        - name: PIHOLE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: dns-pihole-config
+              key: pihole-url
+        - name: PIHOLE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: dns-pihole-secrets
+              key: pihole-token
+        - name: HMAC_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: dns-pihole-secrets
+              key: hmac-secret
+              optional: true
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 7100
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 7100
+          initialDelaySeconds: 5
+          periodSeconds: 10

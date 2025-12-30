@@ -1,0 +1,12 @@
+apiVersion: dns.homelab.mortenolsen.pro/v1alpha1
+kind: DNSClass
+metadata:
+  name: pihole
+spec:
+  server: "http://dns-pihole-backend.dns.svc:7100"
+  # Optional: HMAC authentication
+  # auth:
+  #   type: "hmac"
+  #   secret:
+  #     name: "dns-pihole-secrets"
+  #     key: "hmac-secret"

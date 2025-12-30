@@ -1,0 +1,97 @@
+# golangci-lint configuration file
+# See https://golangci-lint.run/usage/configuration/
+
+run:
+  timeout: 5m
+  tests: true
+  skip-dirs:
+    - test-data
+  skip-files:
+    - ".*\\.pb\\.go$"
+    - ".*\\.gen\\.go$"
+
+linters:
+  enable:
+    - errcheck      # Check for unchecked errors
+    - gosimple      # Simplify code
+    - govet         # Go vet
+    - ineffassign   # Detect ineffectual assignments
+    - staticcheck   # Static analysis
+    - typecheck     # Type checking
+    - unused        # Check for unused code
+    - gofmt         # Format checking
+    - goimports     # Import formatting
+    - misspell      # Spelling checker
+    - revive        # Fast, configurable, extensible linter
+    - gocritic      # Opinionated Go source code linter
+    - exportloopref # Checks for pointers to enclosing loop variables
+    - gosec         # Security-oriented linter
+    - unconvert     # Remove unnecessary type conversions
+    - unparam       # Report unused function parameters
+    - whitespace    # Detects leading and trailing whitespace
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+  
+  gosec:
+    severity: medium
+    confidence: medium
+  
+  revive:
+    rules:
+      - name: exported
+        severity: warning
+        disabled: false
+      - name: var-naming
+        severity: warning
+        disabled: false
+      - name: package-comments
+        severity: warning
+        disabled: false
+  
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+    disabled-checks:
+      - dupImport # goimports handles this
+      - ifElseChain # sometimes clearer than switch
+      - octalLiteral # sometimes needed for file permissions
+      - hugeParam # 80 bytes is acceptable for struct parameters
+  
+  govet:
+    check-shadowing: true
+  
+  misspell:
+    locale: US
+
+issues:
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - errcheck
+        - gosec
+        - gocritic
+    # Allow unused parameters in test helpers
+    - path: _test\.go
+      text: "parameter.*is unused"
+      linters:
+        - unparam
+    # Allow exported types/functions without comments in tests
+    - path: _test\.go
+      text: "exported.*should have comment"
+      linters:
+        - revive
+    # Allow long lines in test files
+    - path: _test\.go
+      text: "line is.*characters"
+      linters:
+        - revive
+  max-issues-per-linter: 0
+  max-same-issues: 0

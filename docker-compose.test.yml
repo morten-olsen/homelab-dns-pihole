@@ -1,0 +1,29 @@
+name: dns-pihole-test
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole-test
+    environment:
+      TZ: "UTC"
+      FTLCONF_webserver_api_password: "testpassword"
+      FTLCONF_webserver_api_max_sessions: "100"
+      DNSMASQ_LISTENING: "all"
+    volumes:
+      - "./test-data/pihole:/etc/pihole"
+      - "./test-data/dnsmasq:/etc/dnsmasq.d"
+    ports:
+      - "8080:80"
+      - "8053:53/tcp"
+      - "8053:53/udp"
+    cap_add:
+      - NET_ADMIN
+    dns:
+      - 127.0.0.1
+      - 1.1.1.1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/admin/api.php?version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

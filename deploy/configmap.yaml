@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dns-pihole-config
+data:
+  pihole-url: "http://pihole:80"  # Update with your Pi-hole URL
