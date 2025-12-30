@@ -2,7 +2,7 @@
 
 # Build the application
 build:
-	go build -o dns-pihole .
+	go build -o dns-pihole ./cmd/dns-pihole
 
 # Run tests
 test:

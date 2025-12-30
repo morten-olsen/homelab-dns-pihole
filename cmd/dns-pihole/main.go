@@ -9,6 +9,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/morten-olsen/homelab-dns-pihole/internal/auth"
+	"github.com/morten-olsen/homelab-dns-pihole/internal/pihole"
+	"github.com/morten-olsen/homelab-dns-pihole/internal/server"
 	"go.uber.org/zap"
 )
 
@@ -37,24 +40,24 @@ func main() {
 	}
 
 	// Initialize Pi-hole client
-	piholeClient, err := NewPiholeClient(piholeURL, piholePassword, logger)
+	piholeClient, err := pihole.NewClient(piholeURL, piholePassword, logger)
 	if err != nil {
 		logger.Fatal("failed to create Pi-hole client", zap.Error(err))
 	}
 
 	// Initialize HMAC verifier
-	var hmacVerifier *HMACVerifier
+	var hmacVerifier *auth.Verifier
 	if hmacSecret != "" {
-		hmacVerifier = NewHMACVerifier([]byte(hmacSecret), logger)
+		hmacVerifier = auth.NewVerifier([]byte(hmacSecret), logger)
 	}
 
 	// Create server
-	server := NewServer(piholeClient, hmacVerifier, logger)
+	srv := server.NewServer(piholeClient, hmacVerifier, logger)
 
 	// Setup HTTP server
 	httpServer := &http.Server{
 		Addr:         ":" + port,
-		Handler:      server.Router(),
+		Handler:      srv.Router(),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,

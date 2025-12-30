@@ -29,11 +29,11 @@ spec:
             configMapKeyRef:
               name: dns-pihole-config
               key: pihole-url
-        - name: PIHOLE_TOKEN
+        - name: PIHOLE_PASSWORD
           valueFrom:
             secretKeyRef:
               name: dns-pihole-secrets
-              key: pihole-token
+              key: pihole-password
         - name: HMAC_SECRET
           valueFrom:
             secretKeyRef:

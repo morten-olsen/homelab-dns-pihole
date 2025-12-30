@@ -1,23 +1,24 @@
-package main
+package pihole
 
 import (
 	"context"
 	"fmt"
 	"sync"
 
+	"github.com/morten-olsen/homelab-dns-pihole/pkg/models"
 	"go.uber.org/zap"
 )
 
-// MockPiholeClient is a mock implementation of PiholeClient for testing
-type MockPiholeClient struct {
+// MockClient is a mock implementation of ClientInterface for testing
+type MockClient struct {
 	mu             sync.RWMutex
 	healthy        bool
-	upsertResponse *RecordResponse
+	upsertResponse *models.RecordResponse
 	upsertError    error
-	getResponse    *RecordResponse
+	getResponse    *models.RecordResponse
 	getError       error
 	deleteError    error
-	upsertCalls    []RecordRequest
+	upsertCalls    []models.RecordRequest
 	getCalls       []GetRecordCall
 	deleteCalls    []DeleteRecordCall
 	logger         *zap.Logger
@@ -47,11 +48,11 @@ type DeleteRecordCall struct {
 	Subdomain  string
 }
 
-// NewMockPiholeClient creates a new mock Pi-hole client
-func NewMockPiholeClient(logger *zap.Logger) *MockPiholeClient {
-	return &MockPiholeClient{
+// NewMockClient creates a new mock Pi-hole client
+func NewMockClient(logger *zap.Logger) *MockClient {
+	return &MockClient{
 		healthy:     true,
-		upsertCalls: make([]RecordRequest, 0),
+		upsertCalls: make([]models.RecordRequest, 0),
 		getCalls:    make([]GetRecordCall, 0),
 		deleteCalls: make([]DeleteRecordCall, 0),
 		logger:      logger,
@@ -59,14 +60,14 @@ func NewMockPiholeClient(logger *zap.Logger) *MockPiholeClient {
 }
 
 // SetHealthy sets the health status
-func (m *MockPiholeClient) SetHealthy(healthy bool) {
+func (m *MockClient) SetHealthy(healthy bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.healthy = healthy
 }
 
 // SetUpsertResponse sets the response for UpsertRecord
-func (m *MockPiholeClient) SetUpsertResponse(response *RecordResponse, err error) {
+func (m *MockClient) SetUpsertResponse(response *models.RecordResponse, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.upsertResponse = response
@@ -74,7 +75,7 @@ func (m *MockPiholeClient) SetUpsertResponse(response *RecordResponse, err error
 }
 
 // SetGetResponse sets the response for GetRecord
-func (m *MockPiholeClient) SetGetResponse(response *RecordResponse, err error) {
+func (m *MockClient) SetGetResponse(response *models.RecordResponse, err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.getResponse = response
@@ -82,21 +83,21 @@ func (m *MockPiholeClient) SetGetResponse(response *RecordResponse, err error) {
 }
 
 // SetDeleteResponse sets the response for DeleteRecord
-func (m *MockPiholeClient) SetDeleteResponse(err error) {
+func (m *MockClient) SetDeleteResponse(err error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.deleteError = err
 }
 
-// CheckHealth implements PiholeClient interface
-func (m *MockPiholeClient) CheckHealth(ctx context.Context) (bool, error) {
+// CheckHealth implements ClientInterface
+func (m *MockClient) CheckHealth(ctx context.Context) (bool, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.healthy, nil
 }
 
-// UpsertRecord implements PiholeClient interface
-func (m *MockPiholeClient) UpsertRecord(ctx context.Context, record RecordRequest) (*RecordResponse, error) {
+// UpsertRecord implements ClientInterface
+func (m *MockClient) UpsertRecord(ctx context.Context, record models.RecordRequest) (*models.RecordResponse, error) {
 	m.mu.Lock()
 	m.upsertCalls = append(m.upsertCalls, record)
 	response := m.upsertResponse
@@ -109,8 +110,8 @@ func (m *MockPiholeClient) UpsertRecord(ctx context.Context, record RecordReques
 	return response, nil
 }
 
-// GetRecord implements PiholeClient interface
-func (m *MockPiholeClient) GetRecord(ctx context.Context, recordType, domain, subdomain string) (*RecordResponse, error) {
+// GetRecord implements ClientInterface
+func (m *MockClient) GetRecord(ctx context.Context, recordType, domain, subdomain string) (*models.RecordResponse, error) {
 	m.mu.Lock()
 	m.getCalls = append(m.getCalls, GetRecordCall{
 		RecordType: recordType,
@@ -130,8 +131,8 @@ func (m *MockPiholeClient) GetRecord(ctx context.Context, recordType, domain, su
 	return response, nil
 }
 
-// DeleteRecord implements PiholeClient interface
-func (m *MockPiholeClient) DeleteRecord(ctx context.Context, recordType, domain, subdomain string) error {
+// DeleteRecord implements ClientInterface
+func (m *MockClient) DeleteRecord(ctx context.Context, recordType, domain, subdomain string) error {
 	m.mu.Lock()
 	m.deleteCalls = append(m.deleteCalls, DeleteRecordCall{
 		RecordType: recordType,
@@ -151,21 +152,21 @@ func (m *MockPiholeClient) DeleteRecord(ctx context.Context, recordType, domain,
 }
 
 // GetUpsertCalls returns all UpsertRecord calls
-func (m *MockPiholeClient) GetUpsertCalls() []RecordRequest {
+func (m *MockClient) GetUpsertCalls() []models.RecordRequest {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.upsertCalls
 }
 
 // GetGetCalls returns all GetRecord calls
-func (m *MockPiholeClient) GetGetCalls() []GetRecordCall {
+func (m *MockClient) GetGetCalls() []GetRecordCall {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.getCalls
 }
 
 // GetDeleteCalls returns all DeleteRecord calls
-func (m *MockPiholeClient) GetDeleteCalls() []DeleteRecordCall {
+func (m *MockClient) GetDeleteCalls() []DeleteRecordCall {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.deleteCalls

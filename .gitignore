@@ -4,7 +4,7 @@
 *.dll
 *.so
 *.dylib
-dns-pihole
+/dns-pihole
 
 # Test binary
 *.test
@@ -21,6 +21,9 @@ test-data/
 # Linting
 bin/
 .golangci-lint-cache
+
+# GitHub Actions artifacts
+homelab-dns-pihole.test
 
 # Dependency directories
 vendor/

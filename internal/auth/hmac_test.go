@@ -1,4 +1,4 @@
-package main
+package auth
 
 import (
 	"crypto/hmac"
@@ -17,7 +17,7 @@ func TestNewHMACVerifier(t *testing.T) {
 	logger := zap.NewNop()
 	secret := []byte("test-secret")
 
-	verifier := NewHMACVerifier(secret, logger)
+	verifier := NewVerifier(secret, logger)
 	if verifier == nil {
 		t.Fatal("NewHMACVerifier() returned nil")
 	}
@@ -29,7 +29,7 @@ func TestNewHMACVerifier(t *testing.T) {
 func TestHMACVerifier_VerifyRequest(t *testing.T) {
 	logger := zap.NewNop()
 	secret := []byte("test-secret")
-	verifier := NewHMACVerifier(secret, logger)
+	verifier := NewVerifier(secret, logger)
 
 	tests := []struct {
 		name        string
@@ -152,7 +152,7 @@ func TestHMACVerifier_VerifyRequest(t *testing.T) {
 func TestHMACVerifier_NonceReplay(t *testing.T) {
 	logger := zap.NewNop()
 	secret := []byte("test-secret")
-	verifier := NewHMACVerifier(secret, logger)
+	verifier := NewVerifier(secret, logger)
 
 	method := "POST"
 	path := "/records"
@@ -193,7 +193,7 @@ func TestHMACVerifier_NonceReplay(t *testing.T) {
 func TestHMACVerifier_SHA512(t *testing.T) {
 	logger := zap.NewNop()
 	secret := []byte("test-secret")
-	verifier := NewHMACVerifier(secret, logger)
+	verifier := NewVerifier(secret, logger)
 
 	method := "POST"
 	path := "/records"
@@ -222,7 +222,7 @@ func TestHMACVerifier_SHA512(t *testing.T) {
 func TestHMACVerifier_CalculateHMAC(t *testing.T) {
 	logger := zap.NewNop()
 	secret := []byte("test-secret")
-	verifier := NewHMACVerifier(secret, logger)
+	verifier := NewVerifier(secret, logger)
 
 	message := "test message"
 
