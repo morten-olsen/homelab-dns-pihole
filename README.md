@@ -15,6 +15,14 @@ This backend implements the DNS Operator webhook protocol, allowing the DNS oper
 - ✅ Idempotent operations
 - ✅ Comprehensive error handling
 
+## Dependency updates
+
+Renovate runs through Woodpecker every Sunday at 03:45 UTC on `main`; the
+`manual` pipeline event supports an immediate run. `renovate.json` covers
+Dockerfile bases, Go dependencies, Compose images and actions, with container
+digest pinning. Review source updates before merging. The core repository owns
+the deployed backend image pin independently of source dependency maintenance.
+
 ## Prerequisites
 
 - Go 1.21 or later (managed via [mise](https://mise.jdx.dev/))
